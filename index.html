@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Сүрьеэгийн эмчийн шалгалт</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Mongolian&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+  :root {
+    --bg: #0a0f1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e3a5f;
+    --accent: #00a8ff;
+    --accent2: #00d4aa;
+    --accent3: #ff6b35;
+    --text: #e8f0fe;
+    --text-muted: #7a9bb5;
+    --correct: #00d4aa;
+    --wrong: #ff4757;
+    --warning: #ffa502;
+    --timer-ok: #00d4aa;
+    --timer-warn: #ffa502;
+    --timer-danger: #ff4757;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,168,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,168,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 40px 0 30px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 30px;
+  }
+
+  .header-badge {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    border: 1px solid var(--accent);
+    padding: 4px 14px;
+    border-radius: 2px;
+    margin-bottom: 16px;
+  }
+
+  .header h1 {
+    font-size: clamp(20px, 4vw, 30px);
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+
+  .header p {
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  /* Start Screen */
+  #start-screen {
+    text-align: center;
+    padding: 40px 20px;
+  }
+
+  .start-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 40px;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  .start-icon {
+    font-size: 60px;
+    margin-bottom: 20px;
+  }
+
+  .start-card h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 24px 0;
+  }
+
+  .info-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .info-item .val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .info-item .lbl {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* Quiz area */
+  #quiz-screen { display: none; }
+  #result-screen { display: none; }
+
+  /* Top bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    margin-bottom: 20px;
+    gap: 16px;
+  }
+
+  .q-counter {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .q-counter span {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .progress-wrap {
+    flex: 1;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  .timer-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--timer-ok);
+    transition: color 0.3s;
+    min-width: 70px;
+    justify-content: flex-end;
+  }
+
+  .timer-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* Question card */
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 16px;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-type-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 2px;
+    margin-bottom: 14px;
+  }
+
+  .type-single { background: rgba(0,168,255,0.15); color: var(--accent); border: 1px solid rgba(0,168,255,0.3); }
+  .type-multi { background: rgba(0,212,170,0.15); color: var(--accent2); border: 1px solid rgba(0,212,170,0.3); }
+  .type-reason { background: rgba(255,107,53,0.15); color: var(--accent3); border: 1px solid rgba(255,107,53,0.3); }
+
+  .question-text {
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* Options */
+  .options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .option-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    transition: all 0.2s;
+    width: 100%;
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(0,168,255,0.08);
+  }
+
+  .option-key {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.05);
+    color: var(--text-muted);
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+
+  .option-btn.selected .option-key {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .option-btn.selected {
+    border-color: var(--accent);
+    background: rgba(0,168,255,0.1);
+  }
+
+  .option-btn.correct {
+    border-color: var(--correct);
+    background: rgba(0,212,170,0.1);
+  }
+
+  .option-btn.correct .option-key {
+    background: var(--correct);
+    color: #000;
+  }
+
+  .option-btn.wrong {
+    border-color: var(--wrong);
+    background: rgba(255,71,87,0.1);
+  }
+
+  .option-btn.wrong .option-key {
+    background: var(--wrong);
+    color: #fff;
+  }
+
+  .option-btn:disabled {
+    cursor: default;
+  }
+
+  /* Navigation */
+  .nav-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  /* Buttons */
+  .btn {
+    padding: 12px 28px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'IBM Plex Sans', sans-serif;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .btn-primary:hover {
+    background: #33bbff;
+    transform: translateY(-1px);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+
+  .btn-outline:hover {
+    border-color: var(--text-muted);
+    color: var(--text);
+  }
+
+  .btn-success {
+    background: var(--correct);
+    color: #000;
+  }
+
+  .btn-success:hover {
+    background: #00f0c0;
+    transform: translateY(-1px);
+  }
+
+  /* Result screen */
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 40px;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .score-circle {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 4px solid var(--accent);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+    position: relative;
+    background: radial-gradient(circle, rgba(0,168,255,0.1) 0%, transparent 70%);
+  }
+
+  .score-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .score-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+
+  .result-title {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .result-sub {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 28px;
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .stat-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 12px;
+  }
+
+  .stat-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .stat-lbl {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .stat-item.s-correct .stat-val { color: var(--correct); }
+  .stat-item.s-wrong .stat-val { color: var(--wrong); }
+  .stat-item.s-skip .stat-val { color: var(--warning); }
+
+  /* Review */
+  .review-section {
+    margin-top: 24px;
+  }
+
+  .review-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--text-muted);
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-size: 12px;
+  }
+
+  .review-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 12px;
+    border-left: 3px solid transparent;
+  }
+
+  .review-item.rv-correct { border-left-color: var(--correct); }
+  .review-item.rv-wrong { border-left-color: var(--wrong); }
+  .review-item.rv-skip { border-left-color: var(--warning); }
+
+  .rv-q-text {
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 10px;
+    color: var(--text);
+  }
+
+  .rv-answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .rv-tag {
+    padding: 3px 10px;
+    border-radius: 4px;
+  }
+
+  .rv-tag.your { background: rgba(255,71,87,0.2); color: var(--wrong); }
+  .rv-tag.correct-ans { background: rgba(0,212,170,0.2); color: var(--correct); }
+  .rv-tag.skipped { background: rgba(255,165,2,0.2); color: var(--warning); }
+
+  /* Timeout overlay */
+  .timeout-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .timeout-overlay.show {
+    display: flex;
+  }
+
+  .timeout-card {
+    background: var(--surface);
+    border: 1px solid var(--accent3);
+    border-radius: 16px;
+    padding: 48px 40px;
+    max-width: 400px;
+  }
+
+  .timeout-icon { font-size: 56px; margin-bottom: 16px; }
+  .timeout-title { font-size: 24px; font-weight: 700; color: var(--accent3); margin-bottom: 8px; }
+  .timeout-sub { color: var(--text-muted); font-size: 14px; margin-bottom: 28px; }
+
+  @media (max-width: 600px) {
+    .top-bar { flex-wrap: wrap; }
+    .stats-row { grid-template-columns: 1fr 1fr 1fr; }
+    .info-grid { grid-template-columns: 1fr 1fr; }
+    .question-card { padding: 18px; }
+    .start-card { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="header-badge">Мэргэжлийн шалгалт</div>
+    <h1>Сүрьеэгийн эмчийн шалгалт</h1>
+    <p>Мэргэжлийн үйл ажиллагаа эрхлэх зөвшөөрлийн жишиг сорил</p>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="start-screen">
+    <div class="start-card">
+      <div class="start-icon">🫁</div>
+      <h2>Шалгалтанд тавтай морил</h2>
+      <p style="color:var(--text-muted);font-size:14px;line-height:1.6">
+        195 асуултаас 30 асуулт санамсаргүй сонгогдон шалгалт явагдана. Хугацаа дуусахад автоматаар дуусгавар болно.
+      </p>
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="val">30</div>
+          <div class="lbl">Асуулт</div>
+        </div>
+        <div class="info-item">
+          <div class="val">30:00</div>
+          <div class="lbl">Хугацаа</div>
+        </div>
+        <div class="info-item">
+          <div class="val">3</div>
+          <div class="lbl">Тестийн төрөл</div>
+        </div>
+        <div class="info-item">
+          <div class="val">60%</div>
+          <div class="lbl">Тэнцэх босго</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="startQuiz()" style="width:100%;font-size:16px;padding:16px">
+        Шалгалт эхлэх →
+      </button>
+    </div>
+  </div>
+
+  <!-- Quiz Screen -->
+  <div id="quiz-screen">
+    <div class="top-bar">
+      <div class="q-counter">Асуулт <span id="q-num">1</span> / 30</div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progress-bar" style="width:3.33%"></div>
+      </div>
+      <div class="timer-box" id="timer-box">
+        <div class="timer-dot"></div>
+        <span id="timer-display">30:00</span>
+      </div>
+    </div>
+
+    <div class="question-card" id="question-card">
+      <div id="q-type-badge" class="q-type-badge type-single">Нэг сонголт</div>
+      <div class="question-text" id="question-text"></div>
+    </div>
+
+    <div class="options-list" id="options-list"></div>
+
+    <div class="nav-row">
+      <button class="btn btn-outline" id="skip-btn" onclick="skipQuestion()">Алгасах</button>
+      <button class="btn btn-primary" id="next-btn" onclick="nextQuestion()" disabled>
+        Дараагийн →
+      </button>
+    </div>
+  </div>
+
+  <!-- Result Screen -->
+  <div id="result-screen">
+    <div class="result-card">
+      <div class="score-circle">
+        <div class="score-num" id="score-pct">0%</div>
+        <div class="score-label">ОНЫ ХУВЬ</div>
+      </div>
+      <div class="result-title" id="result-title">—</div>
+      <div class="result-sub" id="result-sub">—</div>
+      <div class="stats-row">
+        <div class="stat-item s-correct">
+          <div class="stat-val" id="stat-correct">0</div>
+          <div class="stat-lbl">Зөв</div>
+        </div>
+        <div class="stat-item s-wrong">
+          <div class="stat-val" id="stat-wrong">0</div>
+          <div class="stat-lbl">Буруу</div>
+        </div>
+        <div class="stat-item s-skip">
+          <div class="stat-val" id="stat-skip">0</div>
+          <div class="stat-lbl">Алгасаж</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="restartQuiz()" style="margin-right:10px">🔄 Дахин шалгах</button>
+    </div>
+
+    <div class="review-section">
+      <div class="review-title">// Асуулт бүрийн хариулт</div>
+      <div id="review-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Timeout overlay -->
+<div class="timeout-overlay" id="timeout-overlay">
+  <div class="timeout-card">
+    <div class="timeout-icon">⏰</div>
+    <div class="timeout-title">Хугацаа дууслаа!</div>
+    <div class="timeout-sub">30 минутын хугацаа дуусав. Таны хариултыг дүгнэж байна...</div>
+    <button class="btn btn-primary" onclick="showResults()" style="width:100%">Үр дүн харах →</button>
+  </div>
+</div>
+
+<script>
+// ===================== QUESTION DATA =====================
+const ALL_QUESTIONS = [
+  // Single choice (1-E means answer E)
+  { id:1, type:'single', text:'Хөндийт сүрьеэгийн үед үүссэн хөндийн хэмжээ юунаас хамаарах вэ?', options:['Гэмтсэн эдийн хэмжээ, холбогч бронхийн байдал','Нянгийн хоруу чанар, хөндий үүсгэсэн сүрьеэгийн хэлбэр','Хөндийн хананы үхжил','Уушигны эдийн цусны эргэлтийн алдагдал','Бие махбодын эсэргүүцэл, нянгийн үржил'], answer:'E' },
+  { id:2, type:'single', text:'Эмч хариуцсан өрхөөр явж цэрний сорьц цуглуулан сүрьеэгийн тохиолдлыг илрүүлсэн бол илрүүлэлтийн ямар аргыг хэрэглэсэн бэ?', options:['Идэвхитэй илрүүлэлт','Идэвхигүй илрүүлэлт','Хагас идэвхитэй илрүүлэлт','Идэвхигүй болон идэвхтэй илрүүлэлт','Хагас идэвхитэй болон идэвхгүй илрүүлэлт'], answer:'B' },
+  { id:3, type:'single', text:'Эмчилгээ тасалсан тохиолдол гэж хэзээ тооцох вэ?', options:['Сүрьеэгийн эмчилгээний явцад 2 сар түүнээс дээш хугацаагаар эмчилгээг орхих','Сүрьеэгийн эмчилгээний явцад шалтгаангүйгээр 14 хоног завсарлаад үргэлжлүүлэх','Сүрьеэгийн эмчилгээг 1 сарын хугацаагаар таслах','Сүрьеэгийн эмчилгээг 14 хоног таслаад эргэж ирэх','Дээрхи бүгд'], answer:'A' },
+  { id:4, type:'single', text:'БЦЖ вакциныг хаана тарих вэ?', options:['Арьсан дотор','Арьсан дор','Судсанд','Арьсан дээр','Булчинд'], answer:'A' },
+  { id:5, type:'single', text:'Л-хэлбэрт шилжсэн сүрьеэгийн савханцар нь хэдэн цагийн дотор хөндлөн хуваагдаж үржих вэ?', options:['10 цаг','Үржихгүй','20-24 цаг','Үржинэ','24-48 цаг'], answer:'B' },
+  { id:6, type:'single', text:'Уушгины уг өөрчлөгдөх хам шинж сүрьеэгийн ямар хэлбэрийн үед илрэх вэ?', options:['Сүрьеэгийн бронхаденит','Захын тунгалгийн булчирхайн сүрьеэ','Голомтот сүрьеэ','Хөндийт сүрьеэ','Нэвчдэст сүрьеэ'], answer:'A' },
+  { id:7, type:'single', text:'Сүрьеэгийн плеврит гэж юу вэ?', options:['Цээжний гялтан хальсны үрэвсэл','Цээжний гялтан хальсны өвөрмөц үрэвсэл','Сүрьеэгийн нянгаар үүссэн хуурай ба шүүдэст цээжний гялтан хальсны өвөрмөц үрэвсэл','Сүрьеэгийн нянгаар үүссэн цээжний гялтан хальсны үрэвсэл','Дээрхи бүгд'], answer:'D' },
+  { id:8, type:'single', text:'Ямар хэлбэрийн сүрьеэгээс туберкулем үүсдэг вэ?', options:['Голомтот','Нэвчдэст','Хөндийт','Тархмал','D-д зааснаас бусад хэлбэрүүдээс үүснэ.'], answer:'E' },
+  { id:9, type:'single', text:'Доорхоос ямар тохиолдолд олон эмэнд дасалтай сүрьеэ гэж үзэх вэ?', options:['Изониазидад дасалтай','Изониазид+ рифампицинд дасалтай','Пиразинамид+ этамбутолд дасалтай','Изониазид болон стрептомицинд дасалтай','Дээрхи бүгд'], answer:'B' },
+  { id:10, type:'single', text:'Хүүхдэд Мантугийн сорилын урвалыг дүгнэхэд эерэг гэсэн хариу урвал үүссэн бол ямар арга хэмжээ авах вэ?', options:['БЦЖ вакцин хийнэ','Химийн урьдчилан сэргийлэх эмчилгээ хийнэ','Сүрьеэгийн эмчилгээ хийнэ.','Бусад гүнзгийрүүлсэн шинжилгээ хийж сүрьеэгээр өвчилсөн эсэхийг тодруулна','Дээрхи бүгд'], answer:'D' },
+  { id:11, type:'single', text:'Сүрьеэгийн өвчлөлийг хэрхэн тодорхойлох вэ?', options:['Сүрьеэтэй тохиолдолын тоог 1000 хүн амд харьцуулж гаргана.','Тухайн жилдээ илэрсэн нийт сүрьеэтэй тохиолдлын тоогоор гаргана','Шинээр илэрсэн тохиолдлын тоог 100 000 хүн амд харьцуулж гаргана.','Бүх сүрьеэтэй тохиолдлын тоог 10000 хүн амд харьцуулж гаргана.','Дээрхи бүгд'], answer:'C' },
+  { id:12, type:'single', text:'Төвийн гаралтай хорт хавдарыг ямар хэлбэрийн сүрьеэгээс ялган оношлох шаардлагатай вэ?', options:['Цээжний хөндийн тунгалгийн булчирхайн сүрьеэ','Туберкулема','Дугуй нэвчдэст сүрьеэ','Хөндийт сүрьеэ','Тархмал сүрьеэ'], answer:'A' },
+  { id:13, type:'single', text:'Сүрьеэгийн нян өсгөвөрлөх шинжилгээний хариу дунджаар хэд хоногийн дараа гарах вэ?', options:['7 хоног','14 хоног','21-56 хоног','2 хоног','Дээрхи бүгд'], answer:'C' },
+  { id:14, type:'single', text:'Сорвит хөндийт сүрьеэтэй өвчтөний уушгийг тогшиход илрэх өөрчлөлтийг тоочно уу?', options:['Нэг болон 2 талын уушгины дээд дэлбэнд тогшилтын чимээ бүдгэрч, доод хэсгүүдэд хайрцагны чимээтэй','Уушгины бүх талбайд тод авиатай','Уушгины бүх талбайд хайрцагны чимээтэй','Гэмтсэн хэсэгт тимпаник чимээтэй ба бусад хэсэгт өөрчлөлтгүй','Дээрхи бүгд'], answer:'D' },
+  { id:15, type:'single', text:'Сүрьеэгийн халдварын гол эх уурхайг нэрлэнэ үү?', options:['Уушигны цэр эерэг сүрьеэтэй өвчтөн','Уушигны цэр сөрөг сүрьеэтэй өвчтөн','Уушгины бус эрхтэний сүрьеэтэй өвчтөн','Уушигны сүрьеэ бусад эрхтэний сүрьеэтэй хавсарсан тохиолдол','Дээрхи бүгд'], answer:'A' },
+  { id:16, type:'single', text:'Витамин "В"-ийн солилцоог алдагдуулдаг сүрьеэгийн эмийн бэлдэмлийг нэрлэнэ үү?', options:['Изониазид','Рифампицин','Пиразинамид','Этамбутол','Стрептомицин'], answer:'A' },
+  { id:17, type:'single', text:'БЦЖ вакциныг зөв хийсэн тохиолдолд сорви үүсэх магадлал хэдэн хувь байдаг вэ?', options:['90-95%','70-80%','60%','50%','Дээрхи бүгд'], answer:'A' },
+  { id:18, type:'single', text:'Хүнд сүрьеэ өвчин голдуу үүсгэдэг сүрьеэгийн савханцарын төрлийг нэрлэнэ үү?', options:['Үхрийн төрлийн сүрьеэгийн савханцар','Сүрьеэгийн савханцар','Африкийн сүрьеэгийн савханцар','Бусад төрлийн сүрьеэгийн савханцар','Дээрхи бүгд'], answer:'B' },
+  { id:19, type:'single', text:'Туберкулин гэж юу вэ?', options:['Сүрьеэгийн нянгийн эндотоксин','Сүрьеэгийн амьд нян','Сүрьеэгийн үхсэн нян','Сүрьеэгийн нянгийн омгуудын холимог','Бод малын төрлийн сүрьеэгийн савханцар'], answer:'A' },
+  { id:20, type:'single', text:'Пиразинамидыг хэрэглэх үед гарч болох гаж нөлөөг нэрлэнэ үү?', options:['Хараа муудах','Том үеэр өвдөх','Сонсгол муудах','Захын мэдрэлийн үрэвсэл','Дээрхи бүгд'], answer:'B' },
+  { id:21, type:'single', text:'Холбогч эдийн түгээмэл өвчнүүдийн үед сүрьеэгээр өвчлөх магадлалыг нэмэгдүүлдэг гол шалтгааныг нэрлэнэ үү?', options:['Глюкокортикоид гормон удаан хэрэглэх','Уг өвчний явц архаг байх','Уургийн солилцоо алдагдсанаас','Биеийн эсэргүүцэл суларсанаас','Дээрхи бүгд'], answer:'D' },
+  { id:22, type:'single', text:'Сүрьеэгийн өвчлөл болон тархалтыг бууруулахад нөлөөлдөг гол урьдчилан сэргийлэх аргыг сонгоно уу?', options:['Сүрьеэтэй өвчтөнийг тусгаарлах','БЦЖ вакцинжуулалт','Химийн урьдчилан сэргийлэх эмчилгээ','Сүрьеэгийн халдварын эх уурхайг эрт илрүүлж, бүрэн төгс эмчлэх','Урьдчилан сэргийлэх үзлэгийг тогтмол хийх'], answer:'D' },
+  { id:23, type:'single', text:'Уушигны голомтот сүрьеэгийн эмнэл зүйн явц голдуу ямар байдаг вэ?', options:['Шинж тэмдэг хурц тод илэрнэ','Шинж тэмдэггүй буюу шинж тэмдэг бүдэг','Ужиг явцтай','Хүндрэлтэй','Дээрхи бүгд'], answer:'B' },
+  { id:24, type:'single', text:'Сорвит хөндийт сүрьеэгийн үед гэмтсэн хэсэгт юу сонсогдохгүй вэ?', options:['Цөөн тооны жижиг нойтон хэржигнүүр','Хуурай хэржигнүүр, гуурсан хоолойн амьсгал','Янз бүрийн олон тооны хэржигнүүр','Суларсан цулцангийн амьсгал','Цулцангийн амьсгал'], answer:'E' },
+  { id:25, type:'single', text:'Сүрьеэгийн эмчилгээ хийлгээд эдгэрсэн тохиодол гэж хэн бэ?', options:['Уушгины түрхэц эерэг сүрьеэтэй өвчтөн эмчилгээг бүрэн хийлгэж, хяналтын сүүлийн 2 удаагийн цэрний шинжилгээнд сөрөг болж, эмнэл зүйн шинжүүд арилж, гэрлийн шинжилгээнд өөрчлөлт шимэгдсэн.','Шинэ уушгины түрхэц сөрөг өвчтөн эмчилгээг бүрэн хийлгэж, хяналтын 3 удаагийн цэрний шинжилгээнд сөрөг болж, биеийн байдал сайжран, гэрлийн шинжилгээнд өөрчлөлт шимэгдсэн','Шинэ уушгины бус эрхтэний сүрьеэтэй өвчтөн биеийн байдал сайжирч, эмчилгээг бүрэн дууссан','Сүрьеэгийн эмчилгээний хяналтын 5 дахь сарын түрхцийн шинжилгээнд эерэг болсон','Дээрхи бүгд'], answer:'A' },
+  { id:26, type:'single', text:'Мантугийн сорилын хариу урвалыг хэдэн мм-ээс эхэлж халдварлагдсан гэж үзэх вэ?', options:['12 мм','5-10 мм','2 мм','0 мм','17 мм'], answer:'B' },
+  { id:27, type:'single', text:'Сүрьеэгийн сэжигтэй тохиолдлыг бүртгэх маягтыг нэрлэнэ үү?', options:['ТВ 05','ТВ 15','ТВ 01','ТВ 03','ТВ 06'], answer:'B' },
+  { id:29, type:'single', text:'Изониазидыг насанд хүрэгсдэд өдөр бүр хэрэглэх дундаж тунг бичнэ үү?', options:['15мг/кг','5 мг/кг','10 мг/кг','20 мг/кг','25 мг/кг'], answer:'B' },
+  { id:31, type:'single', text:'Сүрьеэгийн халдварын гол эх уурхайг нэрлэнэ үү?', options:['Түрхэц сөрөг уушгины сүрьеэтэй тохиолдол','Захын тунгалгийн булчирхайн сүрьеэтэй тохиолдол','Түрхэц эерэг уушгины сүрьеэтэй тохиолдол','Түрхэц эерэг болон сөрөг тохиолдлууд','Түрхэц сөрөг болон захын тунгалагийн булчирхайн сүрьеэтэй тохиолдол'], answer:'C' },
+  { id:32, type:'single', text:'Казеоз хатгалгааны үед цэрний түрхэцийн шинжилгээ голдуу ямар байх вэ?', options:['Эерэг байна','Сөрөг байна','Дээрхи бүгд'], answer:'A' },
+  { id:34, type:'single', text:'Уушгины цэр "эерэг" сүрьеэтэй нэг өвчтөн жилд дунджаар хэдэн хүнийг сүрьеэгийн нянгаар халдварлуулах эгзэгтэй вэ?', options:['1-10 хүн','5-10 хүн','15-20 хүн','30 хүн','100 хүн'], answer:'C' },
+  { id:80, type:'single', text:'"Аварга" хэмжээтэй цагираг сүүдэр гэж хэзээ тооцох вэ?', options:['2 см','2-4 см','7 см түүнээс дээш','7 см хүртэл','Дээрхи бүгд'], answer:'C' },
+  { id:81, type:'single', text:'Туберкулем голдуу байрлах сегментийг нэрлэнэ үү?', options:['1, 2, 6, 7','3, 5, 8, 9','1, 2, 6, 10','8, 9, 10','Дээрхи бүгд'], answer:'A' },
+  { id:82, type:'single', text:'Туберкулины сорилыг хаана хийх вэ?', options:['Арьсан дотор','Арьсан дор','Булчинд','Судсанд','Дээрхи бүгд'], answer:'A' },
+  { id:83, type:'single', text:'Туберкулем голдуу хаанаас задардаг вэ?', options:['Төвөөс','Захаас','Ирмэгээс','Зах ирмэгдүү, гадагшлуулагч бронх байгаа хэсгээс','Дээрхи бүгд'], answer:'D' },
+  { id:84, type:'single', text:'Анхдагч сүрьеэгээр голдуу ямар насныхан өвчилдөг вэ?', options:['Өндөр настангууд','Бага насны болон өсвөр насны хүүхэд','Залуу насныхан','Идэр насныхан','Дээрхи бүгд'], answer:'B' },
+  { id:86, type:'single', text:'Чихрийн шижин өвчинтэй 50 настай эмэгтэйд халуурах шинж гэнэт илэрсэн байна. Гэрлийн шинжилгээнд зүүн уушгины дээд дэлбэнд нэвчдэст өөрчлөлт тодорхойлогдсон бол цаашид ямар шинжилгээг заавал хийх ёстой вэ?', options:['Гуурсан хоолой дурандах','Сүрьеэгийн нян цэрэнд хайх','Амьсгалын багтаамж шалгах шинжилгээ','Цусны шинжилгээ','Туберкулины сорил'], answer:'B' },
+  { id:87, type:'single', text:'Сүрьеэгийн микобактерийг өсгөвөрлөхөд тохиромжтой хэмийг тэмдэглэнэ үү?', options:['35 хэм','37 хэм','42 хэм','-28 хэм','75 хэм'], answer:'B' },
+  { id:88, type:'single', text:'БЦЖ вакцин гэж юу вэ?', options:['Сүрьеэгийн үхсэн савханцар','Хоруу чанаргүй сүрьеэгийн амьд савханцар','Сүрьеэгийн савханцарын хор','Сүрьеэгийн савханцарын эд эсийн хэсэг','Бүрэн бус антиген'], answer:'B' },
+  { id:89, type:'single', text:'Анхдагч сүрьеэгээс элбэг тохиолдох эмнэл зүйн хэлбэрийг нэрлэнэ үү?', options:['Цээжний хөндийн тунгалгийн булчирхайн сүрьеэ','Сүрьеэгийн анхдагч бүрдэл','Сүрьеэгийн хордлого','Уушигны голомтот сүрьеэ','Дээрхи бүгд'], answer:'A' },
+  { id:91, type:'single', text:'Төв мэдрэлийн системийн бусад эмгэг өвчнүүдээс сүрьеэгийн менингитийг ялган оношлоход хэрэглэдэг гол оношлогооны шинжилгээний аргыг нэрлэнэ үү?', options:['Захын цусны шинжилгээ','Цусны биохимийн шинжилгээ','Нугасны усны шинжилгээ','Уушигны гэрлийн шинжилгээ','Дээрхи бүгд'], answer:'C' },
+  { id:92, type:'single', text:'Сүрьеэгийн тохиолдлыг илрүүлэх идэвхитэй илрүүлэлтэнд хэрэглэдэг гол шинжилгээний аргыг нэрлэнэ үү?', options:['Цэрний түрхэцийн шинжилгээ','Цээжний гэрлийн шинжилгээ','Туберкулины сорил','Цусны шинжилгээ','Цэрний өсгөвөрлөх шинжилгээ'], answer:'B' },
+  { id:96, type:'single', text:'Манай оронд хэрэглэдэг туберкулины сорилын төрлийг нэрлэнэ үү?', options:['ХЭФ-ийн сорил','Мантугийн сорил','Пиркегийн сорил','Кохын сорил','дээрхи бүгд'], answer:'B' },
+  { id:97, type:'single', text:'Эмчлүүлэгчдэд хамгийн үр дүнтэй горимыг нэрлэнэ үү?', options:['Эмпирик','Индивидуаль','Стандарт'], answer:'B' },
+  { id:98, type:'single', text:'Мантугийн сорил тавихад хэрэглэгдэх туберкулины нэгж тунг сонгоно уу?', options:['2 ТН','5ТН','1ТН','20 тн'], answer:'A' },
+  { id:99, type:'single', text:'Химийн урьдчилан сэргийлэх эмчилгээг ямар эмээр хийдэг вэ?', options:['стрептомицин','рифампицин','изониазид','этамбутол','дээрхи бүгд'], answer:'C' },
+  { id:100, type:'single', text:'Нэвчдэст сүрьеэг найдвартай оношлох аргыг нь сонгоно уу?', options:['гэрлийн шинжилгээ','цэрний шинжилгээ','цусны шинжилгээ','гуурсан хоолой дурандах шинжилгээ','томографийн шинжилгээ'], answer:'B' },
+  { id:101, type:'single', text:'ОЭДС-гийн эмчилгээ тасалсан тохиолдол гэж?', options:['Курс эмчилгээний хугацаанд 1 сар ба түүнээс дээш хугацаагаар эмчилгээ тасалсан','Курс эмчилгээний хугацаанд 2 сар ба түүнээс дээш хугацаагаар эмчилгээ тасалсан тохиолдлыг','Курс эмчилгээний хугацаанд 3 сар ба түүнээс дээш хугацаагаар эмчилгээ тасалсан тохиолдлыг'], answer:'B' },
+  { id:102, type:'single', text:'Сүрьеэгийн эсрэг БЦЖ вакцинаар үүсгэгдсэн дархлал тогтвортой юу?', options:['Тогтвортой, насан туршид хадгалагдана','Тогтворгүй, дунджаар 6-7 жил хадгалагдана','Тогтворгүй 15 жил хадгалагдана'], answer:'B' },
+  { id:103, type:'single', text:'Уушигны гэрлийн шинжилгээнд илрэх тархмал сүүдрийн хам шинж гэж юу вэ?', options:['Уушигны 2-оос дээш сегментийг хамарсан олон тооны голомтот сүүдэр илрэх','Уушигны нэг дэлбэнг хамарсан сүүдэржилт','Уушигны 1-2 сегмент хамарсан 12 мм хүртэл хэмжээтэй гану нэг юмуу олон тооны сүүдэр илрэх','Уушгинд цагираг сүүдэр илрэх','Уушигны талбайд 12 мм-ээс дээш хэмжээтэй дугуй сүүдэр илрэх'], answer:'A' },
+  { id:105, type:'single', text:'Элэгний хүнд хэлбэрийн эмгэгтэй өвчтөнд аль эмийг хэрэглэхгүй вэ?', options:['Этионамид','Циклосерин','Канамицин','Офлаксоцин','Пиразинамид'], answer:'E' },
+  { id:106, type:'single', text:'Уушигны сүрьеэгийн үед эмгэг өөрчлөлт ихэнхдээ хэддүгээр сегментэд байрладаг вэ?', options:['1, 6 ба 2','8, 9 ба 10','1-10 сегмент'], answer:'A' },
+  { id:108, type:'single', text:'Идэвхитэй илрүүлэлт гэж юу вэ?', options:['Бүх хүн амын дунд урьдчилан сэргийлэх үзлэг хийж сүрьеэг илрүүлэх','Сүрьеэгээр өвчлөх эгзэг өндөртэй хүмүүсийн дунд урьдчилан сэргийлэх үзлэг хийж илрүүлэх','Эмчид хандсан тохиолдлуудаас сүрьеэгийн сэжигтэй тохиолдлыг сонгож, шинжилгээ хийн илрүүлэх'], answer:'A' },
+  { id:109, type:'single', text:'БЦЖ вакцины дараа үүссэн сорви ямар хэмжээтэй байвал үр дүнтэй дархлал тогтсон гэж үзэх вэ?', options:['2 мм','4-6 мм','11 мм','1 мм','дээрхи бүгд'], answer:'B' },
+  { id:110, type:'single', text:'"Аварга" хэмжээтэй цагираг сүүдэр гэж хэзээ хэлэх вэ?', options:['2 см','2-4 см','7 см түүнээс дээш','7 см хүртэл','дээрхи бүгд'], answer:'C' },
+  { id:111, type:'single', text:'Сүрьеэгийн савханцар ямар хэлбэрт шилжиж болох вэ?', options:['Риккетсии','Вирус','L-хэлбэр ба шүүгдэгч хэлбэр','Дээрхи бүгд'], answer:'C' },
+  { id:112, type:'single', text:'Өвчтөний хожимдол гэж хэзээ тооцох вэ?', options:['14 хоног ханиалгаад эмчид хандсан','45 хоног ханиалгаад эмчид хандсан','7 хоног ханиалгаад эмчид хандсан'], answer:'B' },
+  { id:114, type:'single', text:'ОЭДС-гийн эрчимт шатанд цэрний хяналтын шинжилгээг хэдэн сарын зайтай авдаг вэ?', options:['1 сар','2 сар','3 сар'], answer:'A' },
+  { id:115, type:'single', text:'Өрхийн эмч сүрьеэтэй тохиолдлын хавьтлыг шинжлэн хүүхдийн сүрьеэг илрүүлсэн бол илрүүлэлтийн ямар аргыг ашигласан бэ?', options:['Идэвхитэй','Идэвхигүй','Хагас идэвхитэй'], answer:'C' },
+  { id:116, type:'single', text:'Хүүхдэд Мантугийн сорилын хариу урвалд цэврүү, үхжил үүссэн байвал ямар урвалд тооцдог вэ?', options:['Хэт эерэг','Хэт өндөр эерэг','Эерэг','Эргэлзээтэй','Сөрөг'], answer:'B' },
+  { id:117, type:'single', text:'Казеоз хатгалгааны үед цэрний түрхэцийн шинжилгээ голдуу ямар байх вэ?', options:['Ихэнхдээ эерэг байна','Сөрөг байна','Аль аль нь байж болно','Аль нь ч биш'], answer:'A' },
+  { id:118, type:'single', text:'Туберкулины сорилд эерэг урвал өгвөл юу гэж дүгнэх вэ?', options:['Сүрьеэгээр өвчилсөн','Сүрьеэгийн нянгаар халдварлагдсан','Сүрьеэгийн халдвар аваагүй'], answer:'B' },
+  { id:120, type:'single', text:'Сүрьеэгийн нянгаар халварлагдсаныг тодорхойлох шинжилгээний аргыг нэрлэнэ үү?', options:['Цэрний шинжилгээ','Гэрлийн шинжилгээ','Туберкулины сорил','Цусны шинжилгээ','Дээрхи бүгд'], answer:'C' },
+  { id:121, type:'single', text:'Идэвхитэй илрүүлэлтийн үед хэрэглэдэг гол шинжилгээний аргыг нэрлэнэ үү?', options:['Цэрний түрхэцийн шинжилгээ','Цээжний гэрлийн шинжилгээ','Туберкулины сорил'], answer:'B' },
+  { id:122, type:'single', text:'Уушигны гэрлийн шинжилгээнд илрэх эмгэг сүүдрийн тодрол юуг заадаг вэ?', options:['Өөрчлөлтийн идэвхийг','Өөрчлөлтийн бүтэцийг','Өөрчлөлтийн шалтгааныг'], answer:'A' },
+  { id:123, type:'single', text:'Маш олон эмэнд дасалтай сүрьеэ гэж юу вэ?', options:['Изониазид, рифампицины хослолоос бусад эмэнд дасалтай тохиолдлыг','Дор хаяж изониазид, рифампицины хослолд дасалтай тохиолдлыг','Сүрьеэгийн 2-р эгнээний 2-оос дээш төрлийн эмэнд дасалтай тохиолдлыг'], answer:'C' },
+  { id:124, type:'single', text:'БЦЖ вакциныг зөв хийсэн тохиолдолд хэдэн хувьд нь сорви үүсэх магадлалтай вэ?', options:['90-95%','70-80%','60%','50%'], answer:'A' },
+  { id:126, type:'single', text:'Сүрьеэгийн менингитийн үед эрт илрэх шинж тэмдэг юу вэ?', options:['Сонсгол муудах','Хараа муудах','Шөрмөсний рефлексүүд ихсэх','Дагзны булчингийн хөшилт үүсэх'], answer:'D' },
+  { id:127, type:'single', text:'Цэрний өсгөвөрлөх шинжилгээнд дунджаар хэд хоноод сүрьеэгийн нян ургах вэ?', options:['7 хоног','14 хоног','21-30 хоног','3 хоног','45 хоног'], answer:'C' },
+  { id:130, type:'single', text:'ОЭДС-тэй тэмцэх, сэргийлэх арга хэмжээг хэрэгжүүлэх тухай ЭМС-ын хэдэн тоот тушаал байдаг вэ?', options:['190','85','176'], answer:'C' },
+  { id:131, type:'single', text:'Хүүхдэд Мантугийн сорилын хариу урвал хэдэн мм байвал эерэг гэж тооцох вэ?', options:['3-4 мм','5-11 мм','12-16 мм'], answer:'C' },
+  { id:132, type:'single', text:'Ямар хэмжээтэй голомтот сүүдрийг милиар гэж нэрлэдэг вэ?', options:['1-2 мм','3-4 мм','5-8 мм','9-12 мм','дээрхи бүгд'], answer:'A' },
+  { id:133, type:'single', text:'ХДХВ-ийн халдвартай ОЭДС-тэй өвчтөний эмчилгээнд эсрэг заалттай эмийг нэрлэнэ үү', options:['Тиацетазон','Офлаксоцин','Канамицин','Пиразинамид'], answer:'A' },
+  { id:134, type:'single', text:'Сүрьеэгийн анхдагч бүрдэл гэдэг нь:', options:['Уушгинд сүрьеэгийн гэмтэл үүсдэг анхдагч сүрьеэгийн хэлбэр','Уушигны эд үрэвсэж гэмтэхийн сацуу угийн тунгалагийн булчирхай гэмтдэг хэлбэр','Уушгинд голомтот болон нэвчдэст өөрчлөлт бүхий лимфангит, угийн булчирхайн үрэвсэлтэй анхдагч сүрьеэгийн хэлбэр'], answer:'C' },
+  { id:135, type:'single', text:'ОЭДС-тэй өвчтний хавьтлууд ямар хугацаагаар сүрьеэгийн диспансерийн хяналтанд байх шаардлагатай вэ?', options:['2 жил','5 жил','10 жил'], answer:'B' },
+  { id:136, type:'single', text:'Мантугийн сорилын хариу урвалд хэдэн мм-ээс эхэлж халдварлагдсан гэж үзэх вэ?', options:['12 мм','5 мм','2 мм','0 мм','17 мм'], answer:'B' },
+  { id:138, type:'single', text:'БЦЖ вакциныг хэдэн хэмд хадгалах ёстой вэ?', options:['0-аас +4 хэм','0-аас +8 хэм','0-ээс доош хэмд'], answer:'A' },
+  { id:140, type:'single', text:'Таталтын гаж нөлөө илэрдэг сүреэгийн эмийг нэрлэнэ үү?', options:['Этионамид','Циклосерин','Канамицин','Офлаксоцин','Пиразинамид'], answer:'B' },
+  { id:141, type:'single', text:'Цэрийг шинжилгээнд 3 удаа цуглуулж шинжилснээр хэдэн хувийн оношлох магадлалтай вэ?', options:['50%','75%','85%','90%','100%'], answer:'C' },
+  { id:142, type:'single', text:'Соривт хөндийт сүрьеэгийн үед цусны ерөнхий шинжилгээнд ямар өөрчлөлт гарах вэ?', options:['Онцын өөрчлөлтгүй','Цус багадалтын шинж, цагаан цогцосын тоо бага зэрэг олширсон','Цагаан цогцосын тоо бага зэрэг олширсон, лимфоцит цөөрсөн, СОЭ өндөр, гипохром анемитай','Цагаан цогцосын тоо хэт олширч, лейкограмм зүүн тийш хазайсан'], answer:'C' },
+  { id:143, type:'single', text:'Сүрьеэгийн хордлогын үед гэрлийн шинжилгээнд ямар өөрчлөлт илрэх вэ?', options:['Голомтот сүүдрүүд','Уушигны уг өргөсөж өөрчлөгдөнө.','Өөрчлөлт илрэхгүй','Хязгаарлагдсан нэвчилт сүүдэр','Тархмал сүүдэр'], answer:'C' },
+  { id:144, type:'single', text:'Олон эмэнд дасалтай сүрьеэ гэж юу вэ?', options:['Изониазид рифампицины хослолоос бусад эмэнд дасалтай тохиолдлыг хэлнэ.','Дор хаяж изониазид рифампицины хослолд дасалтай тохиолдлыг хэлнэ','Изониазид, этамбутол, стрептомицинд дасалтай тохиолдлыг хэлнэ'], answer:'B' },
+  { id:145, type:'single', text:'БЦЖ вакциныг хаана тарих вэ?', options:['Арьсан дотор','Арьсан дор','Судсанд','Арьсан дээр зурах','Булчинд'], answer:'A' },
+  { id:147, type:'single', text:'Сүрьеэгийн өвчлөл гэдэг нь:', options:['Сүрьеэтэй тохиолдлын тоог 1000 хүн амд харьцуулж гаргасан тоо.','Тухайн жилдээ илэрсэн нийт тохиолдлын тоо','Шинээр илэрсэн тохиолдлын тоог 100 000 хүн амд харьцуулж гаргасан тоо'], answer:'C' },
+  { id:151, type:'single', text:'Эмийн анхдагч дасалд аль нь хамаарагдах вэ?', options:['Сүрьеэгийн эмчилгээ урьд нь огт хийлгэж байгаагүй буюу нэг сараас доош хугацаагаар хийлгэсэн','Сүрьеэтэй өвчтний хавьтлыг хэлнэ','Сүрьеэгийн 1-р бүлгээр эмчилгээ хийлгэсэн өвчтөнд илрэхийг хэлнэ'], answer:'A' },
+  { id:152, type:'single', text:'Уушигны уг өөрчлөгдөх хам шинж сүрьеэгийн ямар хэлбэрийн үед илрэх вэ?', options:['Сүрьеэгийн бронхаденит','Захын тунгалагийн булчирхайн сүрьеэ','Голомтот сүрьеэ','Хөндийт сүрьеэ','Нэвчдэст сүрьеэ'], answer:'A' },
+  { id:154, type:'single', text:'Сүрьеэгийн илрүүлэлтийн аргаас хямд бөгөөд илрүүлэх магадлал өндөртэй аргыг нэрлэнэ үү?', options:['Идэвхитэй илрүүлэлт','Идэвхигүй илрүүлэлт','Хагас идэвхитэй илрүүлэлт'], answer:'B' },
+  { id:156, type:'single', text:'Уушигны цус алдалт гэж хэзээ тооцох вэ?', options:['Ханиахад юмуу тайван үед амьсгалын замаас их хэмжээгээр цус гарах','Амьсгалын замаас цустай шүлс юмуу, цусны хольцтой цэр гарах','Ханиах үед саадтай ховхордог нөжирсөн цус'], answer:'A' },
+  { id:157, type:'single', text:'45 кг жинтэй хүнд аминогликозидын антибиотекийн хэрэглэх тун хэд вэ?', options:['0,5 гр','0,75 гр','1,0 гр'], answer:'B' },
+  { id:159, type:'single', text:'Сүрьеэгийн микобактерийг өсгөвөрлөхөд тохиромжтой хэмийг тэмдэглэнэ үү?', options:['35 хэм','37 хэм','42 хэм','40 хэм'], answer:'B' },
+  { id:161, type:'single', text:'БЦЖ вакцин гэж юу вэ?', options:['Сүрьеэгийн үхсэн савханцар','Хоруу чанаргүй сүрьеэгийн амьд савханцар','Сүрьеэгийн савханцарын эндотоксин','Сүрьеэгийн савханцарын эсийн хэсэг','Бүрэн бус антиген'], answer:'B' },
+  { id:166, type:'single', text:'БЦЖ вакцин нь хүүхдийг ямар хэлбэрийн сүрьеэгээс найдвартай хамгаалдаг вэ?', options:['Сүрьеэгийн хүнд хэлбэрүүд (тархмал сүрьеэ, сүрьеэгийн менингит)','Анхдагч сүрьеэгийн хэлбэр','Бүх хэлбэрийн сүрьеэ'], answer:'A' },
+  { id:167, type:'single', text:'Өрхийн эмч хариуцсан өрхөөр явж цэр цуглуулан шинжилж сүрьеэгийн тохиолдлыг илрүүлсэн бол илрүүлэлтийн ямар аргыг ашигласан бэ?', options:['Идэвхитэй','Идэвхигүй','Хагас идэвхитэй'], answer:'A' },
+  { id:168, type:'single', text:'Дугуй нэвчдэст сүрьеэгийн үед илрэх клиник шинжийн онцлогийг бичнэ үү?', options:['Шинж тэмдэг илрэхгүй','Шинж тэмдэг бүдэг илэрсэн аажим явцтай','Шинж тэмдэг тод илэрсэн, хурц явцтай','Дээрхи бүгд'], answer:'B' },
+  { id:169, type:'single', text:'Уушигны голомтот өөрчлөлт идэвхитэй байгаа тохиолдолд тодрол нь ямар байх вэ?', options:['Бага буюу сул','Янз бүрийн','Өндөр','Дунд зэрэг','Аль нь ч байж болно.'], answer:'A' },
+  { id:171, type:'single', text:'БЦЖ вакциныг найруулаад хэдэн цагийн дотор хэрэглэх ёстой вэ?', options:['30 мин','1 цаг','2 цаг','5 цаг','24 цаг'], answer:'C' },
+  { id:172, type:'single', text:'Анхдагч сүрьеэгийн үед захын тунгалагийн булчирхай ямар бүлэг нь ихэвчлэн гэмтдэг вэ?', options:['Эгэмний дээд','Суганы','Хүзүүний, дагзны, эрүүний доорхи','Цавьны','Эгэмний доод'], answer:'C' },
+  { id:173, type:'single', text:'ОЭДС-гийн эмчилгээний үр дүн ОУ-ын хэмжээнд дунджаар хэдэн хувь бэ?', options:['50%','80%','90%'], answer:'B' },
+
+  // Multi choice
+  { id:35, type:'multi', text:'Сүрьеэгийн эмчилгээний 2-р бүлгээр ямар тохиолдлуудыг эмчлэх вэ?\n1. Дахилт\n2. Тасалсан тохиолдол\n3. Үр дүнгүй эмчлэгдсэн тохиолдол\n4. Шинэ тохиолдол\n5. Архаг тохиолдол', options:['1,2,3 зөв (A)','1,2,3,4 зөв (B)','2,4 зөв (C)','Зөвхөн 4 зөв (D)','Бүгд зөв (E)'], answer:'A' },
+  { id:36, type:'multi', text:'Уушгины гэрлийн шинжилгээнд уушигны ямар эмгэгийн үед цагираг сүүдрийн хам шинж илрэх вэ?\n1. Гуурсан хоолойн гаралтай уулинхай\n2. Хавдарын задрал\n3. Хөндийт сүрьеэ\n4. Уушгины голомтот сүрьеэ\n5. Туберкулема', options:['1,2,3 зөв (A)','1,2,3,4 зөв (B)','2,4 зөв (C)','Зөвхөн 4 зөв (D)','Бүгд зөв (E)'], answer:'A' },
+  { id:37, type:'multi', text:'БЦЖ вакцины хэсэг газрын хүндрэлийг нэрлэнэ үү?\n1. Хүйтэн буглаа\n2. Ханиалгах\n3. Захын тунгалгийн булчирхайн үрэвсэл\n4. хөлрөх\n5. Халуурах', options:['1,2,3 зөв (A)','1,2,3,4 зөв (B)','2,4 зөв (C)','Зөвхөн 4 зөв (D)','Бүгд зөв (E)'], answer:'B' },
+  { id:38, type:'multi', text:'Уушгины хурц милиар сүрьеэгийн үед гэрлийн шинжилгээнд илрэх өөрчлөлтийг тодорхойлно уу?\n1. Зөвхөн нэг талын уушгийг нэлэнхүйд нь хамарч жигд бус тархсан\n2. Хоёр талын уушгийг нэлэнхүйд нь хамарч жигд тархсан\n3. Жижиг болон дунд зэргийн хэмжээтэй голомтууд тодорхойлогдоно\n4. Олон тооны шар будаа шиг жижиг голомтууд тодорхойлогдоно\n5. Уушгинд "тамгалсан" хөндий үүссэн байна', options:['1,2,3 зөв (A)','1,2,3,4 зөв (B)','2,4 зөв (C)','Зөвхөн 4 зөв (D)','Бүгд зөв (E)'], answer:'C' },
+  { id:40, type:'multi', text:'Туберкулем даамжирч, задарсан тохиолдолд илрэх шинжүүдийг тоочно уу?\n1. Цэртэй ханиах, цустай ханиах\n2. Хордлогын хам шинж тод илрэх\n3. Цэрний түрхэц эерэг гарах\n4. Цусны шинжилгээнд өөрчлөлт илэрч, СОЭ хурдсах\n5. Гэрлийн шинжилгээнд гэмтэлийн хэмжээ томорч, сүүдэр жигд бус болох', options:['1,2,3 зөв (A)','1,2,3,4 зөв (B)','2,4 зөв (C)','Зөвхөн 4 зөв (D)','Бүгд зөв (E)'], answer:'E' },
+  { id:41, type:'multi', text:'Уушигны сүрьеэгийн сэжигтэй шинж тэмдэгүүдийг тоочно уу?\n1. 21 хоногоос дээш хугацаанд ханиах\n2. Цэр, цустай цэртэй ханиах\n3. Цээжээр өвдөх\n4. Халуурах, хөлрөх\n5. Турах', options:['1,2,3 зөв (A)','1,2,3,4 зөв (B)','2,4 зөв (C)','Зөвхөн 4 зөв (D)','Бүгд зөв (E)'], answer:'E' },
+  { id:46, type:'multi', text:'Сүрьеэгийн эмчилгээний хяналтыг явуулах чиглэлүүдийг нэрлэнэ үү?\n1. Шууд хяналттай эмчлэх\n2. Үр дүнгийн хяналт хийх\n3. Гаж урвалын хяналт хийх\n4. Биеийн жингийн хяналт\n5. Цусны ерөнхий шинжилгээ хийх', options:['1,2,3 зөв (A)','1,2,3,4 зөв (B)','2,4 зөв (C)','Зөвхөн 4 зөв (D)','Бүгд зөв (E)'], answer:'A' },
+  { id:60, type:'multi', text:'Сүрьеэгийн нянгийн эсрэг үйлчлэлтэй нэгдүгээр эгнээний эмийн бэлдмэлийг нэрлэнэ үү?\n1. Изониазид\n2. Рифампицин\n3. Пиразинамид\n4. Этамбутол\n5. Бүгд зөв', options:['1,2,3 зөв (A)','1,2,3,4 зөв (B)','2,4 зөв (C)','Зөвхөн 4 зөв (D)','Бүгд зөв (E)'], answer:'E' },
+  { id:72, type:'multi', text:'Эмэнд дасалтай сүрьеэ үүсэхээс сэргийлэхэд чухал ач холбогдолтой хүчин зүйл бол:\n1. Сүрьеэг эрт илрүүлж, оношлох\n2. Сүрьеэгийн эмчилгээг шууд хяналттай хийх\n3. Сүрьеэгийн эмчилгээний хяналтыг үр дүнтэй явуулах\n4. Эмийн гаж нөлөөг хянаж, сэргийлэх\n5. Сүрьеэгийн эмчилгээг ганцхан эмээр дагнаж хийхгүй, зөв хослуулах', options:['1,2,3 зөв (A)','1,2,3,4 зөв (B)','2,4 зөв (C)','Зөвхөн 4 зөв (D)','Бүгд зөв (E)'], answer:'E' },
+];
+
+// ===================== QUIZ LOGIC =====================
+let questions = [];
+let current = 0;
+let userAnswers = [];
+let timerInterval = null;
+let timeLeft = 30 * 60;
+let quizFinished = false;
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function startQuiz() {
+  questions = shuffle([...ALL_QUESTIONS]).slice(0, 30);
+  userAnswers = new Array(30).fill(null);
+  current = 0;
+  timeLeft = 30 * 60;
+  quizFinished = false;
+
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  document.getElementById('result-screen').style.display = 'none';
+
+  renderQuestion();
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      document.getElementById('timeout-overlay').classList.add('show');
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timeLeft / 60);
+  const s = timeLeft % 60;
+  document.getElementById('timer-display').textContent = 
+    String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  
+  const box = document.getElementById('timer-box');
+  if (timeLeft > 600) box.style.color = 'var(--timer-ok)';
+  else if (timeLeft > 300) box.style.color = 'var(--timer-warn)';
+  else box.style.color = 'var(--timer-danger)';
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  const keys = q.options.length <= 4 ? ['A','B','C','D'] : ['A','B','C','D','E'];
+  
+  document.getElementById('q-num').textContent = current + 1;
+  document.getElementById('progress-bar').style.width = ((current + 1) / 30 * 100) + '%';
+
+  const badge = document.getElementById('q-type-badge');
+  if (q.type === 'single') { badge.className = 'q-type-badge type-single'; badge.textContent = 'Нэг сонголт'; }
+  else if (q.type === 'multi') { badge.className = 'q-type-badge type-multi'; badge.textContent = 'Олон сонголт'; }
+  else { badge.className = 'q-type-badge type-reason'; badge.textContent = 'Шалтгаан хамаарал'; }
+
+  document.getElementById('question-text').textContent = q.text;
+
+  const optionsList = document.getElementById('options-list');
+  optionsList.innerHTML = '';
+
+  q.options.forEach((opt, i) => {
+    const key = keys[i] || String.fromCharCode(65 + i);
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    if (userAnswers[current] === key) btn.classList.add('selected');
+    btn.innerHTML = `<span class="option-key">${key}</span><span>${opt}</span>`;
+    btn.onclick = () => selectOption(key);
+    optionsList.appendChild(btn);
+  });
+
+  updateNextBtn();
+}
+
+function selectOption(key) {
+  userAnswers[current] = key;
+  document.querySelectorAll('.option-btn').forEach((btn, i) => {
+    const k = btn.querySelector('.option-key').textContent;
+    btn.classList.toggle('selected', k === key);
+  });
+  updateNextBtn();
+}
+
+function updateNextBtn() {
+  const btn = document.getElementById('next-btn');
+  btn.disabled = userAnswers[current] === null;
+  btn.textContent = current === 29 ? 'Дуусгах ✓' : 'Дараагийн →';
+}
+
+function skipQuestion() {
+  userAnswers[current] = null;
+  nextQuestion();
+}
+
+function nextQuestion() {
+  if (current < 29) {
+    current++;
+    renderQuestion();
+  } else {
+    clearInterval(timerInterval);
+    showResults();
+  }
+}
+
+function showResults() {
+  document.getElementById('timeout-overlay').classList.remove('show');
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'block';
+
+  let correct = 0, wrong = 0, skipped = 0;
+  questions.forEach((q, i) => {
+    if (userAnswers[i] === null) skipped++;
+    else if (userAnswers[i] === q.answer) correct++;
+    else wrong++;
+  });
+
+  const pct = Math.round(correct / 30 * 100);
+  document.getElementById('score-pct').textContent = pct + '%';
+  document.getElementById('stat-correct').textContent = correct;
+  document.getElementById('stat-wrong').textContent = wrong;
+  document.getElementById('stat-skip').textContent = skipped;
+
+  const scoreCircle = document.querySelector('.score-circle');
+  if (pct >= 80) scoreCircle.style.borderColor = 'var(--correct)';
+  else if (pct >= 60) scoreCircle.style.borderColor = 'var(--warning)';
+  else scoreCircle.style.borderColor = 'var(--wrong)';
+
+  if (pct >= 80) {
+    document.getElementById('result-title').textContent = '🎉 Маш сайн!';
+    document.getElementById('result-sub').textContent = 'Та шалгалтыг амжилттай давлаа. Мэргэжлийн мэдлэг өндөр байна.';
+  } else if (pct >= 60) {
+    document.getElementById('result-title').textContent = '✅ Тэнцлээ';
+    document.getElementById('result-sub').textContent = 'Та шалгалтыг давлаа. Цаашид илүү сайн бэлтгэл хийгээрэй.';
+  } else {
+    document.getElementById('result-title').textContent = '❌ Тэнцсэнгүй';
+    document.getElementById('result-sub').textContent = 'Дахин бэлтгэж шалгалт өгнө үү. 60%-аас дээш оноо авах шаардлагатай.';
+  }
+
+  // Review
+  const reviewList = document.getElementById('review-list');
+  reviewList.innerHTML = '';
+  questions.forEach((q, i) => {
+    const ua = userAnswers[i];
+    const isCorrect = ua === q.answer;
+    const isSkip = ua === null;
+    
+    const div = document.createElement('div');
+    div.className = 'review-item ' + (isSkip ? 'rv-skip' : isCorrect ? 'rv-correct' : 'rv-wrong');
+
+    const qText = q.text.length > 120 ? q.text.substring(0, 120) + '...' : q.text;
+    div.innerHTML = `
+      <div class="rv-q-text"><strong>${i+1}.</strong> ${qText}</div>
+      <div class="rv-answers">
+        ${isSkip 
+          ? `<span class="rv-tag skipped">Алгасаж</span><span class="rv-tag correct-ans">Зөв: ${q.answer}</span>`
+          : isCorrect 
+            ? `<span class="rv-tag correct-ans">✓ Зөв: ${ua}</span>`
+            : `<span class="rv-tag your">Таны: ${ua}</span><span class="rv-tag correct-ans">Зөв: ${q.answer}</span>`
+        }
+      </div>
+    `;
+    reviewList.appendChild(div);
+  });
+}
+
+function restartQuiz() {
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('start-screen').style.display = 'block';
+}
+</script>
+</body>
+</html>
